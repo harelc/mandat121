@@ -177,7 +177,7 @@ jobs:
           python3 -u build_agenda.py --knesset $CURRENT_KNESSET              # -> data/k26_agenda.json + data/k26_agenda/ (סדר יום pane on the K26 home; incremental window merge)
           python3 -u build_k25_tenure.py --knesset $CURRENT_KNESSET          # -> data/k26_tenure.json (no-op until positions publish)
           python3 -u build_k26_photos_official.py              # -> data/k26_official_photos.json + data/photos/ (portraits for K26 MKs with none yet; no-op until tenure exists)
-          python3 -u build_mk_contacts.py --knesset $CURRENT_KNESSET         # -> data/k26_contacts.json (official contact/social/presence snapshot; --knesset 25 is refused, K25 file stays frozen)
+          python3 -u build_mk_contacts.py --knesset $CURRENT_KNESSET || echo "::warning::build_mk_contacts failed — keeping previous contacts snapshot" # -> data/k26_contacts.json (official contact/social/presence snapshot; --knesset 25 is refused, K25 file stays frozen). Non-fatal: run 46617196070 lost a whole publish cycle to one MkLobby timeout here; the builder already retries + keeps the stale file, this is the last-resort guard.
           python3 -u build_k25_list_order.py --knesset $CURRENT_KNESSET      # -> data/k26_list_order.json (from CEC preview, works pre-OData)
           python3 -u build_k25_committee_members.py --knesset $CURRENT_KNESSET # -> data/k26_committee_members.json
           python3 -u build_k25_roles.py --knesset $CURRENT_KNESSET             # -> data/k26_roles.json (no-op until positions publish)
