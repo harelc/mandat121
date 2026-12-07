@@ -28,12 +28,17 @@ DATA = Path(__file__).parent / "data"
 def photo_path(name):
     return DATA / "photos" / f"mk_{hashlib.md5(name.encode()).hexdigest()[:8]}.jpg"
 
+NAME_CANON = {
+    "אוחנה חכמון טל": "אוחנה טל",
+}
+
 def norm(s):
     # Mirror index.html normName: geresh == apostrophe, and strip Hebrew
     # combining marks (the lobby feed ships 'פינק ַיאיא' with a stray hataf).
     s = str(s).replace("׳", "'").replace("״", '"')
     s = re.sub(r"[\u05b0-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]", "", s)
-    return " ".join(s.split())
+    s = " ".join(s.split())
+    return NAME_CANON.get(s, s)
 
 def main():
     tenure_path = DATA / "k26_tenure.json"
