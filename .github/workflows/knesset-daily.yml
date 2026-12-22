@@ -44,7 +44,6 @@ on:
 
 permissions:
   contents: read
-  issues: write # post-publish change-summary issue (mentions the owner -> GitHub emails it; no mail secrets needed)
 
 concurrency:
   group: knesset-daily
@@ -230,30 +229,16 @@ jobs:
           print(f"changed={str(bool(changed)).lower()}")
           EOF
 
-      # Mail without mail secrets: GitHub emails issue mentions to the
-      # owner under their normal notification settings. The issue is
-      # closed immediately — it exists only to carry the summary into
-      # the inbox and leave a searchable archive. Non-fatal: the data
-      # is already live on R2, a notification failure must not fail the run.
-      - name: Notify owner of the data refresh (summary issue)
+      # Write the change summary to the Actions job summary instead of
+      # opening/closing a GitHub issue, so updates are logged without
+      # triggering email notifications.
+      - name: Write data refresh summary
         if: ${{ steps.publish.outputs.changed == 'true' }}
         continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          title=$(python3 summarize_commit.py --baseline /tmp/r2_baseline --changed /tmp/r2_changed.json --title || echo "data refresh $(date -u +%Y-%m-%d) — published to R2")
           {
-            echo "@${{ github.repository_owner }} — \`knesset-daily\` just published refreshed Knesset data to Cloudflare R2 (no Netlify deploy)."
+            echo "## $title"
             echo
             python3 summarize_commit.py --baseline /tmp/r2_baseline --changed /tmp/r2_changed.json
-            echo
-            echo "**Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo
-            echo "_Auto-closed: this issue is only an email notification + archive._"
-          } > notify-body.md
-          # Title carries the headline (e.g. "2 new committee sessions, 1 new
-          # bill"), not just the date — it's all the email subject shows.
-          title=$(python3 summarize_commit.py --baseline /tmp/r2_baseline --changed /tmp/r2_changed.json --title || echo "data refresh $(date -u +%Y-%m-%d) — published to R2")
-          url=$(gh issue create --title "$title" --body-file notify-body.md)
-          echo "Notification issue: $url"
-          gh issue close "$url" --comment "Data already live on R2 — closing; this issue was the email notification." \
-            || echo "::warning::Could not auto-close $url — close it manually."
+          } >> "$GITHUB_STEP_SUMMARY"
