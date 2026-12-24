@@ -137,7 +137,23 @@ def main():
         # exact match, else surname + first-token-of-given-name prefix match
         key = base if base in wanted else next(
             (w for w in wanted if w == base or w.startswith(base + " ") or base.startswith(w + " ")), None)
-        return orig_by_norm[key] if key else None
+        if key:
+            return orig_by_norm[key]
+        # CEC lists keep a middle name OData drops (טסלר יואל יעקב vs
+        # טסלר יעקב) or an extra leading surname OData adds
+        # (שריפיאן בכר דבורה vs בכר דבורה). Accept only a unique hit —
+        # an ambiguous pair must stay unmatched, not merge two people.
+        bt = base.split()
+        cands = []
+        for w in wanted:
+            wt = w.split()
+            if len(bt) >= 2 and len(wt) >= 2 and wt[0] == bt[0] and wt[-1] == bt[-1]:
+                cands.append(w)
+            elif len(wt) >= 2 and base.endswith(" " + w):
+                cands.append(w)
+        if len(set(cands)) == 1:
+            return orig_by_norm[cands[0]]
+        return None
 
     tenure, unmatched_persons = {}, []
     stints = {}
